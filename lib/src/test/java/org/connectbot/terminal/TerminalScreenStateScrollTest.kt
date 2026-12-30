@@ -112,6 +112,20 @@ class TerminalScreenStateScrollTest {
     }
 
     @Test
+    fun `scrolled-up position follows the content when the history is at its limit`() {
+        val lines = (1..8).map { lineOf(-it, "line $it", 80) }
+        val state = TerminalScreenState(snapshot().copy(scrollback = lines.subList(0, 6)))
+        state.scrollBy(2)
+        assertEquals("line 5", state.getVisibleLine(0).text.trimEnd())
+
+        // Two lines arrive and the two oldest leave: the size stays at six.
+        state.updateSnapshot(snapshot(seqNum = 1).copy(scrollback = lines.subList(2, 8)))
+
+        assertEquals(4, state.scrollbackPosition)
+        assertEquals("line 5", state.getVisibleLine(0).text.trimEnd())
+    }
+
+    @Test
     fun `scrolled-up position clamped when scrollback shrinks`() {
         val state = TerminalScreenState(snapshot(scrollback = listOf("sb1", "sb2", "sb3")))
         state.scrollBy(3) // Scroll to top

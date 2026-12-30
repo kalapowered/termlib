@@ -204,13 +204,19 @@ internal class TerminalScreenState(
      * @param newSnapshot The new snapshot to use
      */
     internal fun updateSnapshot(newSnapshot: TerminalSnapshot) {
-        val oldScrollbackSize = snapshot.scrollback.size
+        val oldScrollback = snapshot.scrollback
+        val oldScrollbackSize = oldScrollback.size
         val newScrollbackSize = newSnapshot.scrollback.size
         onSnapshotChanged?.invoke(snapshot, newSnapshot)
         snapshot = newSnapshot
         TerminalFrameTrace.applied(newSnapshot)
         if (scrollbackPosition != 0) {
-            val delta = newScrollbackSize - oldScrollbackSize
+            // At the history limit the oldest lines leave as new ones arrive, so the size alone
+            // does not say how far the content moved.
+            val removedFromFront = newSnapshot.scrollback.firstOrNull()
+                ?.let { first -> oldScrollback.indexOfFirst { it === first } }
+                ?.coerceAtLeast(0) ?: 0
+            val delta = newScrollbackSize - oldScrollbackSize + removedFromFront
             scrollbackPosition = (scrollbackPosition + delta).coerceIn(0, newScrollbackSize)
         }
     }
